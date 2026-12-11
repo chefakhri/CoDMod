@@ -95,7 +95,16 @@ echo 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so' > ~/cs16/cstrike/addons/meta
 
 # Enable the MySQL module
 sed -i 's/^;mysql/mysql/' ~/cs16/cstrike/addons/amxmodx/configs/modules.ini
+
+# Remove mysql_timeout from core.ini (it renames players to "60", see below)
+sed -i 's/^mysql_timeout/;mysql_timeout/' ~/cs16/cstrike/addons/amxmodx/configs/core.ini
 ```
+
+Why `mysql_timeout` goes: the MySQL module reads it from its background thread at every saved
+query, through a small buffer the engine shares with the game's own reads of player names. When
+both happen at once (usually on a kill, when the mod saves experience), the player's name is
+replaced by the timeout value, "60", and the game keeps it. Without the setting the module uses
+its built-in default, which is also 60 seconds.
 
 The other modules the mod needs (fakemeta, hamsandwich, cstrike, csx, engine, fun, nvault)
 load automatically.
@@ -900,6 +909,7 @@ The image already has ReHLDS and Reunion, so Steam and non-Steam clients can joi
 | amxmodx.org download hangs or fails | Use `wget -4` to force IPv4 (step 3). |
 | After a crash the server never comes back; `screen -r cs16` shows the crash message and nothing after it | `hlds_run` is stuck in its crash handler. Start it with `-pidfile hlds.pid` (step 11). To unstick a running one: `pkill -P "$(pgrep -f 'sh ./hlds_run')" -x cat`. |
 | A COD plugin shows as "paused"/"bad load" in `amx_plugins`; error log says "Missing file cod_menu.ini" (or skins/missions) | The configs from `resources/` weren't copied (step 6). |
+| A player's name suddenly becomes `60` (or `(1)60`) and stays after a map change | `mysql_timeout` is still in `addons/amxmodx/configs/core.ini`; comment it out (step 3) and restart. The player sets the name back in the console: `name "YourName"`. |
 | Map won't start, "can't find model" or "precache" error | A file path doesn't match the real folder name. Linux is case-sensitive (`CoDMod` ≠ `CodMod`). |
 | `Load fails: Plugin file open error (plugin "a.amxxb.amxx")` | Two lines in `plugins-cod.ini` merged; add the missing line break. |
 | HUD says "An error occurred while trying to connect to the database!" | Wrong `cod_sql_*` values in `cod_mod.cfg`, or MariaDB isn't running. |
