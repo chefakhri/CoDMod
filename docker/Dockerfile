@@ -66,10 +66,16 @@ RUN mkdir -p /tmp/mm "$CSTRIKE/addons/metamod/dlls" && cd /tmp/mm \
  && grep -q 'metamod.so' "$CSTRIKE/liblist.gam"
 
 # --- 3. AMX Mod X ------------------------------------------------------------
+# mysql_timeout is removed from core.ini: the MySQL module reads it from its query thread at every
+# threaded query, through the engine's shared 4-slot info-value buffer. That races with the game
+# reading a player's name on the main thread, so the player was renamed to "60" (the timeout).
+# Without the key the engine returns "" without touching the buffer; the module's default is 60 too.
 RUN curl -4 -fsSL "https://www.amxmodx.org/amxxdrop/1.10/amxmodx-${AMXX_BUILD}-base-linux.tar.gz"    | tar xz -C "$CSTRIKE" \
  && curl -4 -fsSL "https://www.amxmodx.org/amxxdrop/1.10/amxmodx-${AMXX_BUILD}-cstrike-linux.tar.gz" | tar xz -C "$CSTRIKE" \
  && echo 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so' >  "$CSTRIKE/addons/metamod/plugins.ini" \
  && sed -i 's/^;mysql/mysql/' "$CSTRIKE/addons/amxmodx/configs/modules.ini" \
+ && sed -i 's/^mysql_timeout/;mysql_timeout/' "$CSTRIKE/addons/amxmodx/configs/core.ini" \
+ && ! grep -q '^mysql_timeout' "$CSTRIKE/addons/amxmodx/configs/core.ini" \
  && printf '\namx_language "en"\namx_client_languages 0\n' >> "$CSTRIKE/addons/amxmodx/configs/amxx.cfg"
 
 # --- 3b. Reunion (non-Steam clients on a public server, sv_lan 0) -------------
